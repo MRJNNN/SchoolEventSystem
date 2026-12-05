@@ -1,0 +1,66 @@
+import java.util.*;
+import java.io.*;
+
+class AutoSaver implements Runnable {
+
+    private volatile boolean running = true;
+    private Runnable saveAction;
+
+    public AutoSaver(Runnable saveAction) {
+        this.saveAction = saveAction;
+    }
+
+    public void stop() {
+        running = false;
+    }
+
+    @Override
+    public void run() {
+
+        while (running) {
+            try {
+                Thread.sleep(30000);
+
+                if (running) {
+                    saveAction.run();
+                    System.out.println("Records saved successfully!");
+                }
+
+            } catch (InterruptedException e) {
+                running = false;
+                Thread.currentThread().interrupt();
+
+            } catch (RuntimeException e) {
+                System.out.println("Error saving records: " + e.getMessage());
+            }
+        }
+    }
+}
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        System.out.println("Starting AutoSaver...");
+
+        Runnable saveAction = () -> {
+            System.out.println("Saving records...");
+        };
+
+        AutoSaver autoSaver = new AutoSaver(saveAction);
+
+        Thread thread = new Thread(autoSaver);
+        thread.start();
+
+        try {
+            Thread.sleep(65000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        autoSaver.stop();
+        thread.interrupt();
+
+        System.out.println("Program finished.");
+    }
+}
